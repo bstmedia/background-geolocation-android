@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.location.Location;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.util.Log;
@@ -48,8 +49,17 @@ public class ActivityRecognitionLocationProvider extends AbstractLocationProvide
     public void onCreate() {
         super.onCreate();
 
-        Intent detectedActivitiesIntent = new Intent(DETECTED_ACTIVITY_UPDATE);
-        detectedActivitiesPI = PendingIntent.getBroadcast(mContext, 9002, detectedActivitiesIntent, 33554432);
+        //Intent detectedActivitiesIntent = new Intent(DETECTED_ACTIVITY_UPDATE);		
+		
+		Intent detectedActivitiesIntent = new Intent(mContext, DetectedActivitiesReceiver.class);
+        detectedActivitiesIntent.setAction(DETECTED_ACTIVITY_UPDATE);
+		
+		int updateCurrentFlag = 33554432; //FLAG_MUTABLE
+		if (Build.VERSION.SDK_INT >= 33) {		
+			updateCurrentFlag = 67108864; //FLAG_IMMUTABLE TIRAMISU
+		}  
+		detectedActivitiesPI = PendingIntent.getBroadcast(mContext, 9002, detectedActivitiesIntent, updateCurrentFlag);
+        
         registerReceiver(detectedActivitiesReceiver, new IntentFilter(DETECTED_ACTIVITY_UPDATE));
     }
 
@@ -229,7 +239,33 @@ public class ActivityRecognitionLocationProvider extends AbstractLocationProvide
         return mostLikelyActivity;
     }
 
-    private BroadcastReceiver detectedActivitiesReceiver = new BroadcastReceiver() {
+    // private BroadcastReceiver detectedActivitiesReceiver = new BroadcastReceiver() {
+        // @Override
+        // public void onReceive(Context context, Intent intent) {
+            // ActivityRecognitionResult result = ActivityRecognitionResult.extractResult(intent);
+            // ArrayList<DetectedActivity> detectedActivities = (ArrayList) result.getProbableActivities();
+
+            // //Find the activity with the highest percentage
+            // lastActivity = getProbableActivity(detectedActivities);
+
+            // logger.debug("Detected activity={} confidence={}", BackgroundActivity.getActivityString(lastActivity.getType()), lastActivity.getConfidence());
+
+            // handleActivity(lastActivity);
+
+            // if (lastActivity.getType() == DetectedActivity.STILL) {
+                // showDebugToast("Detected STILL Activity");
+                // // stopTracking();
+                // // we will delay stop tracking after position is found
+            // } else {
+                // showDebugToast("Detected ACTIVE Activity");
+                // startTracking();
+            // }
+            // //else do nothing
+        // }
+    // };
+	
+	
+	   private class DetectedActivitiesReceiver extends BroadcastReceiver {
         @Override
         public void onReceive(Context context, Intent intent) {
             ActivityRecognitionResult result = ActivityRecognitionResult.extractResult(intent);
@@ -252,7 +288,9 @@ public class ActivityRecognitionLocationProvider extends AbstractLocationProvide
             }
             //else do nothing
         }
-    };
+    }
+
+    private BroadcastReceiver detectedActivitiesReceiver = new DetectedActivitiesReceiver();
 
     @Override
     public void onDestroy() {
