@@ -74,7 +74,14 @@ public class NotificationHelper {
             if (launchIntent != null) {
                 // NOTICE: testing apps might not have registered launch intent
                 launchIntent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                PendingIntent contentIntent = PendingIntent.getActivity(appContext, 0, launchIntent, 33554432);
+                int flags = 0;
+
+				if (Build.VERSION.SDK_INT >= 23) {
+					flags = 67108864; // FLAG_IMMUTABLE
+				}
+
+				PendingIntent contentIntent = PendingIntent.getActivity(
+						appContext, 0, launchIntent, flags);
                 builder.setContentIntent(contentIntent);
             }
 

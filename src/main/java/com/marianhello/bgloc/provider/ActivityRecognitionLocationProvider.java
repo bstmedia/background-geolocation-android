@@ -45,23 +45,26 @@ public class ActivityRecognitionLocationProvider extends AbstractLocationProvide
         PROVIDER_ID = Config.ACTIVITY_PROVIDER;
     }
 
-    @Override
-    public void onCreate() {
-        super.onCreate();
+	@Override
+	public void onCreate() {
+		super.onCreate();
 
-        //Intent detectedActivitiesIntent = new Intent(DETECTED_ACTIVITY_UPDATE);		
-		
-		Intent detectedActivitiesIntent = new Intent(mContext, DetectedActivitiesReceiver.class);
-        detectedActivitiesIntent.setAction(DETECTED_ACTIVITY_UPDATE);
-		
-		int updateCurrentFlag = 33554432; //FLAG_MUTABLE
-		if (Build.VERSION.SDK_INT >= 33) {		
-			updateCurrentFlag = 67108864; //FLAG_IMMUTABLE TIRAMISU
-		}  
-		detectedActivitiesPI = PendingIntent.getBroadcast(mContext, 9002, detectedActivitiesIntent, updateCurrentFlag);
-        
-        registerReceiver(detectedActivitiesReceiver, new IntentFilter(DETECTED_ACTIVITY_UPDATE));
-    }
+		Intent detectedActivitiesIntent = new Intent(DETECTED_ACTIVITY_UPDATE);
+		detectedActivitiesIntent.setPackage(mContext.getPackageName());
+
+		int flags = 0;
+
+		if (Build.VERSION.SDK_INT >= 31) {
+			flags = 33554432; // FLAG_MUTABLE
+		}
+
+		detectedActivitiesPI = PendingIntent.getBroadcast(
+				mContext, 9002, detectedActivitiesIntent, flags);
+
+		registerReceiver(
+				detectedActivitiesReceiver,
+				new IntentFilter(DETECTED_ACTIVITY_UPDATE));
+	}
 
     @Override
     public void onStart() {
@@ -268,8 +271,13 @@ public class ActivityRecognitionLocationProvider extends AbstractLocationProvide
 	   private class DetectedActivitiesReceiver extends BroadcastReceiver {
         @Override
         public void onReceive(Context context, Intent intent) {
-            ActivityRecognitionResult result = ActivityRecognitionResult.extractResult(intent);
-            ArrayList<DetectedActivity> detectedActivities = (ArrayList) result.getProbableActivities();
+			ActivityRecognitionResult result = ActivityRecognitionResult.extractResult(intent);
+
+			if (result == null) {
+				return;
+			}
+
+			ArrayList<DetectedActivity> detectedActivities = new ArrayList<>(result.getProbableActivities());
 
             //Find the activity with the highest percentage
             lastActivity = getProbableActivity(detectedActivities);

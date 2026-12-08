@@ -628,10 +628,15 @@ public class LocationServiceImpl extends Service implements ProviderDelegate, Lo
         LocalBroadcastManager.getInstance(getApplicationContext()).sendBroadcast(intent);
     }
 
-    @Override
-    public Intent registerReceiver(BroadcastReceiver receiver, IntentFilter filter) {
-        return super.registerReceiver(receiver, filter, null, mServiceHandler);
-    }
+	@Override
+	public Intent registerReceiver(BroadcastReceiver receiver, IntentFilter filter) {
+		if (Build.VERSION.SDK_INT >= 33 && receiver != connectivityChangeReceiver) {
+			return super.registerReceiver(
+					receiver, filter, null, mServiceHandler, 4);
+		}
+
+		return super.registerReceiver(receiver, filter, null, mServiceHandler);
+	}
 
     @Override
     public void unregisterReceiver(BroadcastReceiver receiver) {

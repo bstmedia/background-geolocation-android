@@ -22,6 +22,7 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Bundle;
+import android.os.Build;
 
 import com.marianhello.bgloc.Config;
 import com.marianhello.bgloc.provider.AbstractLocationProvider;
@@ -83,22 +84,62 @@ public class DistanceFilterLocationProvider extends AbstractLocationProvider imp
 
         locationManager = (LocationManager) mContext.getSystemService(Context.LOCATION_SERVICE);
         alarmManager = (AlarmManager) mContext.getSystemService(Context.ALARM_SERVICE);
+		
+		
+		
+		int immutableFlag = 0;
+		int mutableFlag = 0;
 
-        // Stop-detection PI
-        stationaryAlarmPI = PendingIntent.getBroadcast(mContext, 0, new Intent(STATIONARY_ALARM_ACTION), 0);
-        registerReceiver(stationaryAlarmReceiver, new IntentFilter(STATIONARY_ALARM_ACTION));
+		if (Build.VERSION.SDK_INT >= 23) {
+			immutableFlag = 67108864; // FLAG_IMMUTABLE
+		}
 
-        // Stationary region PI
-        stationaryRegionPI = PendingIntent.getBroadcast(mContext, 0, new Intent(STATIONARY_REGION_ACTION), PendingIntent.FLAG_CANCEL_CURRENT);
-        registerReceiver(stationaryRegionReceiver, new IntentFilter(STATIONARY_REGION_ACTION));
+		if (Build.VERSION.SDK_INT >= 31) {
+			mutableFlag = 33554432; // FLAG_MUTABLE
+		}
 
-        // Stationary location monitor PI
-        stationaryLocationPollingPI = PendingIntent.getBroadcast(mContext, 0, new Intent(STATIONARY_LOCATION_MONITOR_ACTION), 0);
-        registerReceiver(stationaryLocationMonitorReceiver, new IntentFilter(STATIONARY_LOCATION_MONITOR_ACTION));
+		// Stop-detection PI
+		stationaryAlarmPI = PendingIntent.getBroadcast(
+				mContext, 0,
+				new Intent(STATIONARY_ALARM_ACTION)
+						.setPackage(mContext.getPackageName()),
+				immutableFlag);
 
-        // One-shot PI (TODO currently unused)
-        singleUpdatePI = PendingIntent.getBroadcast(mContext, 0, new Intent(SINGLE_LOCATION_UPDATE_ACTION), PendingIntent.FLAG_CANCEL_CURRENT);
-        registerReceiver(singleUpdateReceiver, new IntentFilter(SINGLE_LOCATION_UPDATE_ACTION));
+		registerReceiver(stationaryAlarmReceiver,
+				new IntentFilter(STATIONARY_ALARM_ACTION));
+
+		// Stationary region PI
+		stationaryRegionPI = PendingIntent.getBroadcast(
+				mContext, 0,
+				new Intent(STATIONARY_REGION_ACTION)
+						.setPackage(mContext.getPackageName()),
+				PendingIntent.FLAG_CANCEL_CURRENT | mutableFlag);
+
+		registerReceiver(stationaryRegionReceiver,
+				new IntentFilter(STATIONARY_REGION_ACTION));
+
+		// Stationary location monitor PI
+		stationaryLocationPollingPI = PendingIntent.getBroadcast(
+				mContext, 0,
+				new Intent(STATIONARY_LOCATION_MONITOR_ACTION)
+						.setPackage(mContext.getPackageName()),
+				immutableFlag);
+
+		registerReceiver(stationaryLocationMonitorReceiver,
+				new IntentFilter(STATIONARY_LOCATION_MONITOR_ACTION));
+
+		// One-shot PI
+		singleUpdatePI = PendingIntent.getBroadcast(
+				mContext, 0,
+				new Intent(SINGLE_LOCATION_UPDATE_ACTION)
+						.setPackage(mContext.getPackageName()),
+				PendingIntent.FLAG_CANCEL_CURRENT | mutableFlag);
+
+		registerReceiver(singleUpdateReceiver,
+				new IntentFilter(SINGLE_LOCATION_UPDATE_ACTION));
+				
+				
+
 
         // Location criteria
         criteria = new Criteria();
